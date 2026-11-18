@@ -129,6 +129,35 @@ class GoogleListener extends EventEmitter {
 }
 
 /** Comprueba que Python tiene instalado vosk. */
+/** Números de tarjeta de los dispositivos de grabación que muestra `arecord -l`. */
+function parseCaptureCards(text) {
+    return [...String(text).matchAll(/^(?:card|tarjeta) (\d+):/gim)].map((m) => Number(m[1]));
+}
+
+/** Tarjetas de grabación conectadas, o null si no se puede saber (no es Linux, no hay arecord). */
+function captureCards() {
+    if (process.platform !== 'linux') return null;
+    try {
+        const out = execFileSync('arecord', ['-l'], { encoding: 'utf8', timeout: 5000, env: { ...process.env, LC_ALL: 'C' } });
+        return parseCaptureCards(out);
+    } catch (error) {
+        return null;
+    }
+}
+
+/**
+ * Elige el micrófono: el de config.json si está conectado; si no, el primero
+ * que haya. Devuelve null si no hay ninguno.
+ */
+function pickAudioDevice(configured, cards) {
+    if (cards === null) return { device: configured, note: null };
+    if (cards.length === 0) return null;
+    const match = /hw:(\d+)/.exec(configured || '');
+    if (match && cards.includes(Number(match[1]))) return { device: configured, note: null };
+    const device = `plughw:${cards[0]},0`;
+    return { device, note: `micrófono en ${device} (en config.json pone ${configured})` };
+}
+
 function voskInstalled(python) {
     try {
         execFileSync(python, ['-c', 'import vosk'], { stdio: 'ignore', timeout: 15000 });
@@ -161,13 +190,16 @@ function createListener(config, { recorder, recognizer }) {
     if (!fs.existsSync(modelPath)) return manual(`no se encuentra el modelo de Vosk en ${modelPath} (ejecuta ./instalar.sh)`);
     if (!voskInstalled(python)) return manual(`${python} no tiene instalado vosk (ejecuta ./instalar.sh)`);
 
+    const audio = pickAudioDevice(config.audio.device, captureCards());
+    if (!audio) return manual('no hay ningún micrófono conectado: escribe las frases en la consola');
+
     return {
         listener: new VoskListener({
-            audioCommand: buildCommand(recorder.platform, config.audio),
+            audioCommand: buildCommand(recorder.platform, { ...config.audio, device: audio.device }),
             recognizerCommand: [python, [path.join(config.root, 'scripts', 'vosk_listener.py'), '--model', modelPath, '--rate', String(config.audio.sampleRate)]]
         }),
-        warning: null
+        warning: audio.note
     };
 }
 
-module.exports = { createListener, ManualListener, VoskListener, GoogleListener };
+module.exports = { createListener, ManualListener, VoskListener, GoogleListener, parseCaptureCards, pickAudioDevice };

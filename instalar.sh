@@ -62,6 +62,10 @@ fi
 print_status "Instalando el soporte del lector NFC (PC/SC)..."
 sudo apt install -y pcscd libpcsclite-dev pcsc-tools build-essential python3
 sudo systemctl enable --now pcscd
+# El lector del proyecto (GHI NC001) no está en la lista del controlador CCID de Linux.
+if [ -f /etc/libccid_Info.plist ]; then
+    sudo python3 scripts/ccid_add_reader.py && sudo systemctl restart pcscd
+fi
 
 print_step "[3/7] Verificando/Instalando Node.js..."
 # Verificar si Node.js ya está instalado
