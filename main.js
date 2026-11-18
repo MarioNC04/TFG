@@ -11,6 +11,8 @@
  *      npm start
  */
 
+require('./src/node-version').requireNode(18);
+
 const path = require('path');
 const { loadConfig } = require('./src/config');
 const { ApiClient } = require('./src/api/client');

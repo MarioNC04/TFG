@@ -69,7 +69,8 @@ if command -v node &> /dev/null; then
     NODE_VERSION=$(node --version | sed 's/v//')
     MAJOR_VERSION=$(echo $NODE_VERSION | cut -d. -f1)
     
-    if [ "$MAJOR_VERSION" -ge 16 ]; then
+    # Hace falta Node.js 18 o superior (fetch, AbortSignal.timeout...).
+    if [ "$MAJOR_VERSION" -ge 18 ]; then
         print_status "✅ Node.js $NODE_VERSION ya instalado (versión adecuada)"
     else
         print_warning "Node.js versión $NODE_VERSION es muy antigua, instalando versión LTS..."
@@ -82,7 +83,7 @@ fi
 
 if [ "$INSTALL_NODE" = true ]; then
     # Instalar Node.js LTS usando NodeSource
-    curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
+    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
     sudo apt-get install -y nodejs
     
     if [ $? -ne 0 ]; then
@@ -129,6 +130,10 @@ EOF
 fi
 
 print_step "[5/7] Instalando dependencias de Node.js..."
+# Con una versión nueva de Node.js hay que recompilar los módulos nativos (lector NFC).
+if [ "$INSTALL_NODE" = true ] && [ -d node_modules ]; then
+    rm -rf node_modules
+fi
 npm install
 
 if [ $? -ne 0 ]; then
