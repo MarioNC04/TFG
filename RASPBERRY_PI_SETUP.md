@@ -26,7 +26,7 @@ sudo reboot
 
 - **Datos antiguos:** si queda un `data/db.json` de la primera versión, el servidor lo aparta solo como `data/db.json.antiguo-…` y empieza con `server/seed.json` (tarjetas, profesores y horario de ejemplo).
 - **`.env`:** si existe y tiene `SPEECH_PROVIDER=google` o `NFC_MODE=keyboard`, cámbialos a `vosk` y `pcsc` (o bórralos).
-- **Lector NFC:** con el lector conectado, `pcsc_scan` debe mostrar «Card inserted» al acercar una tarjeta (Ctrl+C para salir). Al arrancar, el sistema muestra el estado del lector.
+- **Lector NFC:** con el lector conectado, `pcsc_scan` debe mostrar «Card inserted» al acercar una tarjeta (Ctrl+C para salir). Al arrancar, el sistema muestra «Lector NFC: …» y, en cuanto lo detecta, «Lector NFC conectado: <nombre del lector>».
 - **Micrófono:** `arecord -l` muestra el número de tarjeta del micrófono; ponlo en `audio.device` de `config.json` (por ejemplo `plughw:1,0`) y pruébalo con `npm run test-mic`.
 - **Panel:** desde otro equipo de la misma red, `http://<ip-de-la-raspberry>:3000` (la IP se ve con `hostname -I`).
 
@@ -40,7 +40,7 @@ sudo reboot
 
 ### Arranque automático
 
-`setup-service.sh` activa el inicio de sesión automático en la consola (tty1) y añade a `~/.bash_profile` un bucle que arranca `node main.js` y lo reinicia si se cierra, así la pantalla muestra lo que ocurre. Si se acepta, también crea el servicio `avatar-tecnocra`, que arranca el servidor simulado de TecnoCRA (API y panel) al encender la Raspberry y lo reinicia si se cae (`journalctl -u avatar-tecnocra -f` para ver su registro).
+`setup-service.sh` activa el inicio de sesión automático en la consola (tty1) y añade a `~/.bash_profile` un bucle que arranca `node main.js` y lo reinicia si se cierra, así la pantalla muestra lo que ocurre. En esa consola los emojis no se pueden mostrar, así que se quitan de los mensajes. Si el servidor tarda en arrancar, el sistema lo espera hasta 20 segundos. Si se acepta, también crea el servicio `avatar-tecnocra`, que arranca el servidor simulado de TecnoCRA (API y panel) al encender la Raspberry y lo reinicia si se cae (`journalctl -u avatar-tecnocra -f` para ver su registro).
 
 El sistema no inicia sesiones de clase hasta que la hora esté sincronizada por internet (`timedatectl`). La Raspberry Pi no tiene reloj propio: sin red al encenderla, la hora sería incorrecta. Un módulo RTC lo evitaría.
 

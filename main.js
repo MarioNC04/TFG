@@ -24,6 +24,24 @@ const { speak } = require('./src/audio/tts');
 const { NfcReader } = require('./src/nfc/reader');
 const { isClockSynchronized } = require('./src/timesync');
 const { Cli } = require('./src/cli');
+const { usePlainConsoleIfNeeded } = require('./src/plain-console');
+
+// En la consola de la Raspberry Pi los emojis no se ven: se quitan.
+usePlainConsoleIfNeeded();
+
+/** Al encender la Raspberry, el servidor puede tardar unos segundos en arrancar. */
+async function waitForServer(api, seconds) {
+    for (let waited = 0; ; waited += 2) {
+        try {
+            await api.health();
+            return true;
+        } catch (error) {
+            if (waited >= seconds) throw error;
+            if (waited === 0) console.log('⏳ Esperando al servidor de TecnoCRA…');
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+    }
+}
 
 async function main() {
     const config = loadConfig();
@@ -60,7 +78,7 @@ async function main() {
     console.log('='.repeat(60));
 
     try {
-        await api.health();
+        await waitForServer(api, 20);
         const { sent } = await api.syncQueue();
         console.log(`🌐 Conectado a ${config.api.url}${sent ? ` (${sent} misión/es pendientes enviadas)` : ''}`);
     } catch (error) {
@@ -75,6 +93,8 @@ async function main() {
     if (!classroom.isClockSynchronized()) console.log('🕘 Esperando a sincronizar la hora para poder iniciar sesiones');
 
     nfc.start();
+    console.log(`💳 Lector NFC: ${nfc.status}`);
+    nfc.on('status', (message) => cli.say(`💳 ${message}`));
     cli.start();
     classroom.start();
     // Estado en directo para el panel de TecnoCRA (misión abierta, temporizador...).
