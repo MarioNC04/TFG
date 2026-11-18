@@ -32,6 +32,16 @@ test('los errores del reconocedor se avisan sin romper el sistema', async () => 
     assert.deepEqual(warnings, ['Falta el paquete vosk']);
 });
 
+test('se elige el micrófono conectado aunque config.json diga otra tarjeta', () => {
+    const { parseCaptureCards, pickAudioDevice } = require('../src/audio/listener');
+    assert.deepEqual(parseCaptureCards('card 1: Device [USB PnP Sound Device], device 0: USB Audio'), [1]);
+    assert.deepEqual(parseCaptureCards(''), []);
+    assert.equal(pickAudioDevice('plughw:3,0', []), null, 'sin micrófono: escucha manual');
+    assert.equal(pickAudioDevice('plughw:3,0', [1]).device, 'plughw:1,0');
+    assert.equal(pickAudioDevice('plughw:1,0', [1]).note, null);
+    assert.equal(pickAudioDevice('plughw:3,0', null).device, 'plughw:3,0', 'si no se puede saber, se usa config.json');
+});
+
 test('la escucha manual solo acepta frases mientras está activa', () => {
     const listener = new ManualListener();
     const phrases = [];
