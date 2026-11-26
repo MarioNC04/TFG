@@ -1,0 +1,25 @@
+# Integración continua: pasa las pruebas automatizadas en cada push y en cada pull request.
+# No necesita micrófono ni lector NFC: las pruebas los sustituyen por procesos simulados.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, avatar-pervasivo]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      # nfc-pcsc es opcional y necesita las librerías de PC/SC para compilarse; las pruebas no lo usan.
+      - run: npm ci --omit=optional
+      - run: npm test

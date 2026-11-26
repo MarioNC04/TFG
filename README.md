@@ -179,3 +179,15 @@ Los datos se guardan en `data/db.json`. Bórralo para volver a los datos de ejem
 - 5 a cada alumno por misión de toda la clase;
 - 2 por intento: el alumno salió pero otro la completó después. Los intentos no cuentan para los logros;
 - además, los que asigne el profesor con `puntos`.
+
+## Cómo colaborar
+
+Cualquier cambio sigue el mismo camino hasta llegar a la Raspberry Pi del aula:
+
+1. **Rama o fork.** Si eres colaborador del repositorio, crea una rama a partir de `main` (`git checkout -b mi-cambio`); si no, haz un fork y trabaja en él.
+2. **Cambio y pruebas.** Acompaña el cambio de sus pruebas en `test/` y comprueba que todo pasa con `npm test` (no hace falta micrófono ni lector NFC).
+3. **Pull request a `main`.** GitHub Actions ejecuta las pruebas en Node.js 18, 20 y 22 ([.github/workflows/pruebas.yml](.github/workflows/pruebas.yml)). Si alguna falla, se corrige antes de seguir.
+4. **Revisión.** Otra persona del proyecto revisa el cambio y, si está bien y las pruebas pasan, lo une a `main`.
+5. **Paso a producción.** En la Raspberry Pi del aula: `git pull origin main`, `./instalar.sh` si han cambiado las dependencias y `sudo reboot` (o reiniciar el servicio `avatar-tecnocra`).
+
+`main` contiene siempre la versión que se instala en el aula; para volver atrás basta con desplegar el commit anterior.
